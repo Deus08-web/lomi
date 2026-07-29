@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SA LOOBAN POS</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    background:#eef2f7;
+}
+
+.header{
+    background:linear-gradient(135deg,#111827,#1f2937);
+    color:white;
+    text-align:center;
+    padding:18px;
+    font-size:28px;
+    font-weight:700;
+    letter-spacing:1px;
+    box-shadow:0 2px 10px rgba(0,0,0,.15);
+}
+
+.container{
+    display:flex;
+    height:calc(100vh - 60px);
+}
+
+.left{
+    width:65%;
+    padding:20px;
+}
+
+.right{
+    width:35%;
+    background:#fff;
+    padding:25px;
+    border-left:none;
+    box-shadow:-5px 0 15px rgba(0,0,0,.05);
+}
+
+.tabs{
+    display:flex;
+    gap:10px;
+    margin-bottom:15px;
+}
+
+.tab{
+    padding:12px 22px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    background:white;
+    font-weight:600;
+    box-shadow:0 2px 8px rgba(0,0,0,.08);
+    transition:.2s;
+}
+
+.tab:hover{
+    transform:translateY(-2px);
+}
+
+.tab.active{
+    background:#111827;
+    color:white;
+}
+
+.menu{
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(180px,1fr));
+    gap:10px;
+}
+
+.item{
+    background:white;
+    border-radius:16px;
+    padding:25px;
+    text-align:center;
+    cursor:pointer;
+    box-shadow:0 4px 15px rgba(0,0,0,.08);
+    transition:.2s;
+}
+
+.item:hover{
+    transform:translateY(-4px);
+    background:#111827;
+    color:white;
+}
+
+.order-item{
+    display:flex;
+    justify-content:space-between;
+    margin-bottom:8px;
+}
+
+.total{
+    font-size:24px;
+    font-weight:bold;
+    margin-top:15px;
+}
+
+input{
+    width:100%;
+    padding:10px;
+    margin-top:5px;
+    margin-bottom:10px;
+}
+
+.btn{
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:5px;
+    cursor:pointer;
+    margin-top:10px;
+    font-size:16px;
+}
+
+.pay{
+    background:#16a34a;
+    color:white;
+    font-weight:bold;
+    transition:.2s;
+}
+
+.pay:hover{
+    background:#15803d;
+}
+
+.clear{
+    background:#dc2626;
+    color:white;
+    font-weight:bold;
+    transition:.2s;
+}
+
+.clear:hover{
+    background:#b91c1c;
+}
+
+#salesPanel{
+    display:none;
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    background:rgba(0,0,0,.5);
+    justify-content:center;
+    align-items:center;
+    z-index:9999;
+}
+
+.sales-content{
+    background:#fff;
+    padding:25px;
+    border-radius:10px;
+    width:320px;
+    text-align:center;
+
+    max-height:80vh;
+    overflow-y:auto;
+}
+
+.sales-content button{
+    margin-top:15px;
+    padding:10px 20px;
+    border:none;
+    background:#222;
+    color:#fff;
+    border-radius:5px;
+    cursor:pointer;
+}
+.right h2{
+    font-size:32px;
+    margin-bottom:10px;
+    color:#111827;
+}
+
+.total{
+    font-size:32px;
+    color:#16a34a;
+    font-weight:bold;
+}
+
+/* THERMAL PRINT */
+
+#printReceipt{
+    display:none;
+}
+
+@media print{
+
+    @page{
+        size:58mm auto;
+        margin:0;
+    }
+
+    body *{
+        visibility:hidden;
+    }
+
+    #printReceipt,
+    #printReceipt *{
+        visibility:visible;
+    }
+
+    #printReceipt{
+        display:block;
+        position:absolute;
+        left:0;
+        top:0;
+        width:58mm;
+        margin:0;
+        padding:2mm;
+        background:white;
+        color:black;
+        font-family:"Courier New", monospace;
+        font-size:11px;
+        line-height:1.1;
+        white-space:pre-wrap;
+        z-index:9999;
+    }
+
+    .thermal{
+        width:58mm;
+    }
+}
+
+/* Tablet */
+@media(max-width:900px){
+
+    .container{
+        flex-direction:column;
+        height:auto;
+    }
+
+    .left,
+    .right{
+        width:100%;
+    }
+
+    .menu{
+        grid-template-columns:repeat(2,1fr);
+    }
+}
+
+/* Mobile */
+@media(max-width:600px){
+
+    .tabs{
+        flex-wrap:wrap;
+    }
+
+    .menu{
+        grid-template-columns:1fr;
+    }
+
+    .header{
+        font-size:22px;
+    }
+
+    .total{
+        font-size:26px;
+    }
+}
+
+
+</style>
+</head>
+<body>
+
+<div class="header">
+SA LOOBAN POS
+</div>
+
+<div class="container">
+
+<div class="left">
+
+<div class="tabs">
+<button class="tab active" onclick="loadMenu('lomi',this)">LOMI</button>
+<button class="tab" onclick="loadMenu('drinks',this)">DRINKS</button>
+<button class="tab" onclick="loadMenu('rice',this)">RICE MEALS</button>
+<button class="tab sales-btn" onclick="openSales()">
+        TODAY SALES
+    </button>
+    
+</div>
+
+<div class="menu" id="menu"></div>
+
+</div>
+
+<div class="right">
+
+<h2>Current Order</h2>
+
+<hr><br>
+
+<div id="orders"></div>
+
+<div class="total">
+Total: ₱<span id="total">0</span>
+</div>
+
+<br>
+
+<label>Cash Received</label>
+
+<input
+type="number"
+id="cashReceived"
+placeholder="Enter cash amount">
+
+<div style="margin:15px 0;display:flex;gap:20px;">
+    <label>
+        <input
+        type="radio"
+        name="orderType"
+        value="Dine In"
+        checked>
+        Dine In
+    </label>
+
+    <label>
+        <input
+        type="radio"
+        name="orderType"
+        value="Take Out">
+        Take Out
+    </label>
+</div>
+
+<button class="btn pay" onclick="payOrder()">
+PAY & PRINT
+</button>
+
+<button class="btn clear" onclick="clearOrder()">
+CLEAR ORDER
+</button>
+
+</div>
+
+</div>
+
+<!-- SALES PANEL -->
+<div id="salesPanel" style="display:none;">
+
+    <div class="sales-content">
+
+        <h2>Sales Report</h2>
+
+        <p>
+    Today's Sales:
+    ₱<span id="salesAmount">0.00</span>
+</p>
+
+<hr>
+
+<div id="salesHistoryList"></div>
+
+        <button onclick="closeSales()">
+            Close
+        </button>
+
+    </div>
+
+</div>
+
+<div id="printReceipt"></div>
+
+<script>
+let orderNumber =
+parseInt(localStorage.getItem("orderNumber")) || 1;
+
+let salesHistory =
+JSON.parse(
+    localStorage.getItem("salesHistory")
+) || [];
+const today = new Date().toLocaleDateString();
+
+const savedDate =
+localStorage.getItem("salesDate");
+
+if(savedDate !== today){
+
+    localStorage.setItem(
+        "salesDate",
+        today
+    );
+
+    localStorage.setItem(
+        "dailySales",
+        0
+    );
+
+}
+
+const menu = {
+
+lomi:[
+{name:"Sisig Lomi",price:105},
+{name:"Lechon Lomi",price:105},
+{name:"Jumbo Lomi",price:395},
+{name:"Chicken Lomi",price:105}
+],
+
+drinks:[
+{name:"Coke Mismo",price:25},
+{name:"Coke 1.5L",price:90},
+{name:"Matcha",price:79},
+{name:"Oreo Choco",price:79}
+],
+
+rice:[
+{name:"Chicken Inasal",price:150},
+{name:"Lechon Kawali",price:150},
+{name:"Hotsilog",price:150}
+]
+
+};
+
+let cart = [];
+
+function loadMenu(category,btn=null){
+
+document.querySelectorAll(".tab").forEach(tab=>{
+tab.classList.remove("active");
+});
+
+if(btn){
+btn.classList.add("active");
+}
+
+const container=document.getElementById("menu");
+
+container.innerHTML="";
+
+menu[category].forEach(item=>{
+
+const div=document.createElement("div");
+
+div.className="item";
+
+div.innerHTML=`
+<h3>${item.name}</h3>
+<p>₱${item.price}</p>
+`;
+
+div.onclick=()=>{
+addItem(item.name,item.price);
+};
+
+container.appendChild(div);
+
+});
+
+}
+
+function addItem(name,price){
+
+const existing=cart.find(i=>i.name===name);
+
+if(existing){
+existing.qty++;
+}else{
+cart.push({
+name:name,
+price:price,
+qty:1
+});
+}
+
+renderOrder();
+
+}
+
+function renderOrder(){
+
+    const orders = document.getElementById("orders");
+
+    orders.innerHTML = "";
+
+    let total = 0;
+
+    cart.forEach((item,index)=>{
+
+        const subtotal = item.qty * item.price;
+
+        total += subtotal;
+
+        orders.innerHTML += `
+        <div class="order-item">
+
+            <div>
+                <b>${item.name}</b><br>
+                ₱${item.price}
+            </div>
+
+            <div style="display:flex;align-items:center;gap:5px;">
+
+                <button onclick="decreaseQty(${index})">-</button>
+
+                <span>${item.qty}</span>
+
+                <button onclick="increaseQty(${index})">+</button>
+
+                <button onclick="removeItem(${index})"
+                style="background:red;color:white;border:none;padding:4px 8px;">
+                ×
+                </button>
+
+            </div>
+
+        </div>
+        `;
+    });
+
+    document.getElementById("total").textContent = total;
+}
+
+function increaseQty(index){
+
+    cart[index].qty++;
+
+    renderOrder();
+
+}
+
+function decreaseQty(index){
+
+    cart[index].qty--;
+
+    if(cart[index].qty <= 0){
+
+        cart.splice(index,1);
+
+    }
+
+    renderOrder();
+
+}
+
+function removeItem(index){
+
+    cart.splice(index,1);
+
+    renderOrder();
+
+}
+
+function clearOrder(){
+
+cart=[];
+
+renderOrder();
+
+document.getElementById("cashReceived").value="";
+
+}
+
+function payOrder(){
+
+let total=0;
+
+cart.forEach(item=>{
+total+=item.qty*item.price;
+});
+
+if(total===0){
+alert("No order.");
+return;
+}
+
+const cash=parseFloat(
+document.getElementById("cashReceived").value
+);
+
+if(isNaN(cash)){
+alert("Enter cash amount.");
+return;
+}
+
+if(cash<total){
+alert("Insufficient cash.");
+return;
+}
+
+const change=cash-total;
+const orderType =
+document.querySelector(
+'input[name="orderType"]:checked'
+).value;
+
+let receipt = `
+<pre>
+        SA LOOBAN
+
+    Official Receipt
+
+Date : ${new Date().toLocaleString()}
+Type : ${orderType}
+Order #: ${orderNumber}
+
+------------------------------------------
+ITEM         QTY  PRICE    AMT
+------------------------------------------
+`;
+
+cart.forEach(item => {
+
+    const amount = item.qty * item.price;
+
+    receipt +=
+        item.name.padEnd(12) +
+        String(item.qty).padStart(4) +
+        String(item.price.toFixed(2)).padStart(8) +
+        String(amount.toFixed(2)).padStart(8) +
+        "\n";
+
+});
+receipt += `
+------------------------------------------
+Sub Total ${total.toFixed(2).padStart(18)}
+Cash  ${cash.toFixed(2).padStart(23)}
+Change ${(cash-total).toFixed(2).padStart(21)}
+------------------------------------------
+
+        THANK YOU!
+</pre>
+`;
+
+
+
+document.getElementById("printReceipt").innerHTML =
+`<div class="thermal">${receipt}</div>`;
+
+window.print();
+
+dailySales += total;
+
+localStorage.setItem(
+    "dailySales",
+    dailySales
+);
+
+salesHistory.push({
+    orderNo: orderNumber,
+    type: orderType,
+    total: total,
+    date: new Date().toLocaleString()
+});
+
+localStorage.setItem(
+    "salesHistory",
+    JSON.stringify(salesHistory)
+);
+
+orderNumber++;
+
+localStorage.setItem(
+    "orderNumber",
+    orderNumber
+);
+
+window.onafterprint = () => {
+    clearOrder();
+};
+}
+let dailySales =
+parseFloat(localStorage.getItem("dailySales")) || 0;
+
+function openSales(){
+
+    const password =
+    prompt("Enter Admin Password");
+
+    if(password !== "salooban123"){
+        alert("Access Denied!");
+        return;
+    }
+
+    document.getElementById("salesAmount").textContent =
+    dailySales.toFixed(2);
+
+    let html = "";
+
+    salesHistory.forEach(order => {
+
+        html += `
+        <div style="
+            border-bottom:1px solid #ddd;
+            padding:8px 0;
+            text-align:left;
+        ">
+            <b>Order #${order.orderNo}</b><br>
+            ${order.type}<br>
+            ₱${order.total.toFixed(2)}<br>
+            <small>${order.date}</small>
+        </div>
+        `;
+
+    });
+
+    document.getElementById(
+        "salesHistoryList"
+    ).innerHTML = html;
+
+    document.getElementById(
+        "salesPanel"
+    ).style.display = "flex";
+    document.getElementById("salesAmount").textContent =
+dailySales.toFixed(2);
+
+document.querySelector(
+"#salesPanel h2"
+).innerHTML =
+`Sales Report<br><small>${today}</small>`;
+}
+
+function closeSales(){
+
+    document.getElementById("salesPanel").style.display =
+    "none";
+}
+
+loadMenu("lomi");
+
+
+
+</script>
+
+</body>
+</html>
